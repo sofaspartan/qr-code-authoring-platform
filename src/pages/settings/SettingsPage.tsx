@@ -1,6 +1,6 @@
 import { ShieldAlert } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,7 @@ type SettingsTab = (typeof TABS)[number]['id']
 
 export function SettingsPage() {
   const { user, refresh, holdRecoveryCodes } = useAuth()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const [tab, setTab] = useState<SettingsTab>(params.get('recovery') ? 'security' : 'profile')
   const [firstName, setFirstName] = useState(user?.firstName || '')
@@ -114,9 +115,8 @@ export function SettingsPage() {
     setMessage(null)
     try {
       const result = await api.regenerateRecoveryCodes(password)
-      setPassword('')
       holdRecoveryCodes(result.recoveryCodes)
-      await refresh()
+      navigate('/recovery-codes')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not create recovery codes')
       setBusy(false)
@@ -124,7 +124,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
         <p className="text-sm text-[var(--text-muted)]">

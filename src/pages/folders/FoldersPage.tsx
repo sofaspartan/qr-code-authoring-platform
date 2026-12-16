@@ -75,8 +75,11 @@ export function FoldersPage() {
     setBusy(true)
     try {
       await api.deleteFolder(folder.id)
+      setFolders((prev) => prev.filter((item) => item.id !== folder.id))
+      setCodes((prev) =>
+        prev.map((qr) => (qr.folderId === folder.id ? { ...qr, folderId: undefined } : qr)),
+      )
       if (openId === folder.id) setOpenId(null)
-      await load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not delete folder')
     } finally {
@@ -85,7 +88,7 @@ export function FoldersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Folders & campaigns</h1>
         <p className="text-sm text-[var(--text-muted)]">

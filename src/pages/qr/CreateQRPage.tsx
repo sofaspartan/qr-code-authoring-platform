@@ -125,7 +125,7 @@ export function CreateQRPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Link to="/app/qr-codes">
           <Button variant="ghost" size="icon" aria-label="Back">

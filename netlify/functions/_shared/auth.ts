@@ -8,7 +8,7 @@ import { BLOB_STORES, keys } from './stores'
 
 const COOKIE_NAME = 'qraft_session'
 const TOKEN_TTL = '7d'
-const BCRYPT_ROUNDS = 12
+const BCRYPT_ROUNDS = 10
 const RECOVERY_CODE_COUNT = 10
 
 function getJwtSecret(): Uint8Array {
@@ -157,8 +157,10 @@ export async function createUserAccount(input: {
   const userId = crypto.randomUUID()
   const now = new Date().toISOString()
   const recoveryCodes = generateRecoveryCodes()
-  const passwordHash = await hashPassword(input.password)
-  const recoveryCodeHashes = await hashRecoveryCodes(recoveryCodes)
+  const [passwordHash, recoveryCodeHashes] = await Promise.all([
+    hashPassword(input.password),
+    hashRecoveryCodes(recoveryCodes),
+  ])
 
   const profile: UserProfile = {
     id: userId,

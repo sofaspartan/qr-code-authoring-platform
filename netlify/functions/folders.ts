@@ -4,7 +4,6 @@ import { requireAuth } from './_shared/auth'
 import {
   badRequest,
   created,
-  noContent,
   notFound,
   ok,
   optionsResponse,
@@ -46,7 +45,7 @@ export const handler: Handler = async (event) => {
     if (event.httpMethod === 'DELETE') {
       if (!id) return badRequest('Folder id is required')
       await deleteFolder(auth.userId, id)
-      return noContent()
+      return ok({ success: true })
     }
 
     return badRequest('Method not allowed')
