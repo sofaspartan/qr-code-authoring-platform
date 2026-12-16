@@ -3,8 +3,10 @@ import { requireAuth } from './_shared/auth'
 import { updateQrCode } from './_shared/qr'
 import { badRequest, notFound, ok, optionsResponse, serverError } from './_shared/response'
 import { parseBody, updateQrSchema } from './_shared/validation'
+import { attachBlobsContext } from './_shared/storage'
 
 export const handler: Handler = async (event) => {
+  attachBlobsContext(event)
   if (event.httpMethod === 'OPTIONS') return optionsResponse()
   if (event.httpMethod !== 'PATCH' && event.httpMethod !== 'PUT') {
     return badRequest('Method not allowed')

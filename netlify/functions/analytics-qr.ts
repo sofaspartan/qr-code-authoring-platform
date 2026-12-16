@@ -3,8 +3,10 @@ import { requireAuth } from './_shared/auth'
 import { getUserQrCode } from './_shared/qr'
 import { getAccountAnalytics, getQrAnalytics } from './_shared/scans'
 import { badRequest, notFound, ok, optionsResponse, serverError } from './_shared/response'
+import { attachBlobsContext } from './_shared/storage'
 
 export const handler: Handler = async (event) => {
+  attachBlobsContext(event)
   if (event.httpMethod === 'OPTIONS') return optionsResponse()
   if (event.httpMethod !== 'GET') return badRequest('Method not allowed')
 

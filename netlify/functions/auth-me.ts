@@ -1,8 +1,10 @@
 import type { Handler } from '@netlify/functions'
 import { getProfile, requireAuth, toPublicUser } from './_shared/auth'
 import { badRequest, notFound, ok, optionsResponse } from './_shared/response'
+import { attachBlobsContext } from './_shared/storage'
 
 export const handler: Handler = async (event) => {
+  attachBlobsContext(event)
   if (event.httpMethod === 'OPTIONS') return optionsResponse()
   if (event.httpMethod !== 'GET') return badRequest('Method not allowed')
 

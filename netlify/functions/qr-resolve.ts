@@ -1,6 +1,7 @@
 import type { Handler } from '@netlify/functions'
 import { resolveByShortCode } from './_shared/qr'
 import {
+import { attachBlobsContext } from './_shared/storage'
   newVisitorId,
   recordScan,
   visitorHashFromEvent,
@@ -32,6 +33,7 @@ function htmlPage(title: string, body: string) {
 }
 
 export const handler: Handler = async (event) => {
+  attachBlobsContext(event)
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }
   }

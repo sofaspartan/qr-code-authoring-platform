@@ -2,8 +2,10 @@ import type { Handler } from '@netlify/functions'
 import { requireAuth } from './_shared/auth'
 import { badRequest, notFound, ok, optionsResponse, serverError } from './_shared/response'
 import { deleteStyleTemplate } from './_shared/style-templates'
+import { attachBlobsContext } from './_shared/storage'
 
 export const handler: Handler = async (event) => {
+  attachBlobsContext(event)
   if (event.httpMethod === 'OPTIONS') return optionsResponse()
   if (event.httpMethod !== 'DELETE') return badRequest('Method not allowed')
 

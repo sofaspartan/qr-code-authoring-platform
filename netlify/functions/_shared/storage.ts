@@ -1,7 +1,42 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { getStore } from '@netlify/blobs'
+import { connectLambda, getStore } from '@netlify/blobs'
 import type { BlobStoreName } from './stores'
+
+/**
+ * Hosted Netlify Functions pass Blobs credentials on the Lambda event,
+ * not as process.env. Call this at the start of every handler that stores data.
+ */
+export function attachBlobsContext(event: {
+  blobs?: string
+  headers?: Record<string, string | undefined> | null
+}): void {
+  if (!event.blobs || !event.headers) {
+    if (isHostedFunctionRuntime()) {
+      console.error(
+        '[storage] Netlify Blobs context missing on the request.',
+        'keys:',
+        Object.keys(event),
+      )
+    }
+    return
+  }
+  const headers = event.headers
+  const siteID = headers['x-nf-site-id'] || headers['X-Nf-Site-Id']
+  const deployID = headers['x-nf-deploy-id'] || headers['X-Nf-Deploy-Id'] || ''
+  if (!siteID) return
+  try {
+    connectLambda({
+      blobs: event.blobs,
+      headers: {
+        'x-nf-site-id': siteID,
+        'x-nf-deploy-id': deployID,
+      },
+    })
+  } catch (err) {
+    console.error('[storage] Could not attach Netlify Blobs context', err)
+  }
+}
 
 /**
  * Storage adapter interface — swap Netlify Blobs for Postgres later

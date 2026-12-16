@@ -3,8 +3,10 @@ import { requireAuth } from './_shared/auth'
 import { badRequest, notFound, ok, optionsResponse, serverError } from './_shared/response'
 import { updateStyleTemplate } from './_shared/style-templates'
 import { parseBody, updateStyleTemplateSchema } from './_shared/validation'
+import { attachBlobsContext } from './_shared/storage'
 
 export const handler: Handler = async (event) => {
+  attachBlobsContext(event)
   if (event.httpMethod === 'OPTIONS') return optionsResponse()
   if (event.httpMethod !== 'PATCH') return badRequest('Method not allowed')
 
