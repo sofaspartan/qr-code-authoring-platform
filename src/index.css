@@ -89,14 +89,19 @@ textarea {
 
 .qr-atmosphere-drift {
   animation: qr-drift 28s ease-in-out infinite;
+  animation-fill-mode: both;
 }
 
 .qr-module {
+  opacity: 0.45;
   animation: qr-breathe 6.5s ease-in-out infinite;
+  animation-fill-mode: both;
 }
 
 .qr-scan {
+  opacity: 0;
   animation: qr-scan 14s ease-in-out infinite;
+  animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {
