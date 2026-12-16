@@ -47,3 +47,62 @@ textarea {
 .font-mono {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+@keyframes qr-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes qr-drift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-0.6%, 0.8%, 0) rotate(0.4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes qr-scan {
+  0% {
+    transform: translateY(-20%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+}
+
+.qr-atmosphere-drift {
+  animation: qr-drift 28s ease-in-out infinite;
+}
+
+.qr-module {
+  animation: qr-breathe 6.5s ease-in-out infinite;
+}
+
+.qr-scan {
+  animation: qr-scan 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-atmosphere-drift,
+  .qr-module,
+  .qr-scan {
+    animation: none;
+  }
+}
