@@ -7,15 +7,21 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { clearStashedRecoveryCodes, stashRecoveryCodes } from '@/lib/recovery-codes'
 import { api, ApiError, type RegisterPayload } from '@/services/api'
 import type { PublicUser } from '@/types'
+
+export function appHome(user: { recoveryCodesAcknowledged?: boolean }) {
+  return user.recoveryCodesAcknowledged ? '/app' : '/app/settings?recovery=1'
+}
 
 interface AuthContextValue {
   user: PublicUser | null
   loading: boolean
   recoveryCodes: string[] | null
   clearRecoveryCodes: () => void
-  login: (email: string, password: string, remember?: boolean) => Promise<void>
+  holdRecoveryCodes: (codes: string[]) => void
+  login: (email: string, password: string, remember?: boolean) => Promise<PublicUser>
   register: (payload: RegisterPayload) => Promise<string[]>
   recover: (payload: {
     email: string
@@ -56,13 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string, remember?: boolean) => {
     const { user: next } = await api.login({ email, password, remember })
     setUser(next)
+    return next
   }, [])
 
   const register = useCallback(async (payload: RegisterPayload) => {
     const { user: next, recoveryCodes: codes } = await api.register(payload)
+    stashRecoveryCodes(codes)
     setUser(next)
     setRecoveryCodes(codes)
     return codes
+  }, [])
+
+  const holdRecoveryCodes = useCallback((codes: string[]) => {
+    stashRecoveryCodes(codes)
+    setRecoveryCodes(codes)
   }, [])
 
   const recover = useCallback(
@@ -81,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.logout()
+    clearStashedRecoveryCodes()
     setUser(null)
     setRecoveryCodes(null)
   }, [])
@@ -93,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       recoveryCodes,
       clearRecoveryCodes,
+      holdRecoveryCodes,
       login,
       register,
       recover,
@@ -104,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       recoveryCodes,
       clearRecoveryCodes,
+      holdRecoveryCodes,
       login,
       register,
       recover,

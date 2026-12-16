@@ -20,11 +20,12 @@ import { TabPanel, Tabs } from '@/components/ui/tabs'
 import { exportQr } from '@/lib/qr-export'
 import { publicQrUrl } from '@/lib/qr-public-url'
 import { api, ApiError, type QrAnalytics } from '@/services/api'
-import type { QRCodeRecord, QRDesign } from '@/types'
+import type { Folder, QRCodeRecord, QRDesign } from '@/types'
 
 const EDIT_TABS = [
   { id: 'destination', label: 'Destination' },
-  { id: 'appearance', label: 'Appearance' },
+  { id: 'colors', label: 'Colors' },
+  { id: 'modules', label: 'Modules' },
   { id: 'logo', label: 'Logo' },
   { id: 'sticker', label: 'Sticker / CTA' },
   { id: 'exports', label: 'Exports' },
@@ -67,6 +68,7 @@ export function QRDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
   const [tab, setTab] = useState<EditTab>('destination')
+  const [folders, setFolders] = useState<Folder[]>([])
 
   const ready = useRef(false)
   const saveSeq = useRef(0)
@@ -94,6 +96,7 @@ export function QRDetailPage() {
         requestAnimationFrame(() => {
           ready.current = true
         })
+        void api.listFolders().then(({ items }) => setFolders(items)).catch(() => setFolders([]))
       } catch (err) {
         setError(err instanceof ApiError ? err.message : 'Failed to load')
       } finally {
@@ -202,6 +205,7 @@ export function QRDetailPage() {
         design,
         format,
         filename: `${qr.name.replace(/\s+/g, '-').toLowerCase()}.${format}`,
+        qrCodeId: qr.id,
       })
     } finally {
       setExporting(null)
@@ -295,15 +299,17 @@ export function QRDetailPage() {
                 <CardDescription className="mt-1">
                   {tab === 'destination' &&
                     `Update where scanners go. The permanent /q/${qr.shortCode} URL stays the same. Changes save automatically.`}
-                  {tab === 'appearance' && 'Colors, shape, modules, and eye style. Changes save automatically.'}
-                  {tab === 'logo' && 'Optional center logo — upload or Lucide icon. Changes save automatically.'}
+                  {tab === 'colors' && 'Palette, plate shape, and quiet-zone padding. Changes save automatically.'}
+                  {tab === 'modules' && 'Module pattern and eye style. Changes save automatically.'}
+                  {tab === 'logo' && 'Optional center logo — upload, library, or icon. Changes save automatically.'}
                   {tab === 'sticker' && 'Tag or caption CTA under the code. Changes save automatically.'}
                   {tab === 'exports' && 'Download print-ready assets.'}
                   {tab === 'analytics' && 'Immutable scan events aggregated for this code.'}
                 </CardDescription>
               </div>
               {(tab === 'destination' ||
-                tab === 'appearance' ||
+                tab === 'colors' ||
+                tab === 'modules' ||
                 tab === 'logo' ||
                 tab === 'sticker') && (
                 <p
@@ -323,7 +329,7 @@ export function QRDetailPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {(tab === 'appearance' || tab === 'logo' || tab === 'sticker') && (
+            {(tab === 'colors' || tab === 'modules' || tab === 'logo' || tab === 'sticker') && (
               <StyleTemplateControls design={design} onApply={setDesign} />
             )}
 
@@ -331,6 +337,25 @@ export function QRDetailPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="name">Name</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="folder">Folder / campaign</Label>
+                <select
+                  id="folder"
+                  className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
+                  value={qr.folderId || ''}
+                  onChange={(e) => {
+                    const folderId = e.target.value || null
+                    void api.updateQrCode(qr.id, { folderId }).then(({ qr: updated }) => setQr(updated))
+                  }}
+                >
+                  <option value="">No folder</option>
+                  {folders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="dest">Website URL</Label>
@@ -342,8 +367,12 @@ export function QRDetailPage() {
               </div>
             </TabPanel>
 
-            <TabPanel active={tab === 'appearance'}>
-              <QRDesigner design={design} onChange={setDesign} section="appearance" />
+            <TabPanel active={tab === 'colors'}>
+              <QRDesigner design={design} onChange={setDesign} section="colors" />
+            </TabPanel>
+
+            <TabPanel active={tab === 'modules'}>
+              <QRDesigner design={design} onChange={setDesign} section="modules" />
             </TabPanel>
 
             <TabPanel active={tab === 'logo'}>

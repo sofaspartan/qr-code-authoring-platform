@@ -4,7 +4,7 @@ import { AuthLayout } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useAuth } from '@/hooks/useAuth'
+import { appHome, useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/api'
 
 export function LoginPage() {
@@ -16,15 +16,15 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (!loading && user) return <Navigate to="/app" replace />
+  if (!loading && user) return <Navigate to={appHome(user)} replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
     try {
-      await login(email, password, remember)
-      navigate('/app')
+      const next = await login(email, password, remember)
+      navigate(appHome(next))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed')
     } finally {

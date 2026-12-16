@@ -19,7 +19,8 @@ import { DEFAULT_QR_DESIGN, type QRCodeRecord, type QRDesign } from '@/types'
 const STEPS = ['Destination', 'Configure', 'Design', 'Details', 'Export'] as const
 
 const DESIGN_TABS = [
-  { id: 'appearance', label: 'Appearance' },
+  { id: 'colors', label: 'Colors' },
+  { id: 'modules', label: 'Modules' },
   { id: 'logo', label: 'Logo' },
   { id: 'sticker', label: 'Sticker / CTA' },
 ] as const satisfies ReadonlyArray<{ id: QRDesignerSection; label: string }>
@@ -33,12 +34,18 @@ export function CreateQRPage() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [design, setDesign] = useState<QRDesign>(cloneDesign(DEFAULT_QR_DESIGN))
-  const [designTab, setDesignTab] = useState<DesignTab>('appearance')
+  const [designTab, setDesignTab] = useState<DesignTab>('colors')
+  const [folderId, setFolderId] = useState('')
+  const [folders, setFolders] = useState<{ id: string; name: string }[]>([])
   const [previewMode, setPreviewMode] = useState<PreviewMode>('standard')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [created, setCreated] = useState<QRCodeRecord | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
+
+  useEffect(() => {
+    void api.listFolders().then(({ items }) => setFolders(items)).catch(() => setFolders([]))
+  }, [])
 
   useEffect(() => {
     const templateId = (location.state as { styleTemplateId?: string } | null)?.styleTemplateId
@@ -87,6 +94,7 @@ export function CreateQRPage() {
         description: description.trim() || undefined,
         destinationUrl,
         design,
+        folderId: folderId || undefined,
       })
       setCreated(qr)
       setStep(4)
@@ -107,6 +115,7 @@ export function CreateQRPage() {
         format,
         size: format === 'pdf' ? 1200 : 1024,
         filename: `${created.name.replace(/\s+/g, '-').toLowerCase()}.${format}`,
+        qrCodeId: created.id,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Export failed')
@@ -206,6 +215,22 @@ export function CreateQRPage() {
                     placeholder="Spring campaign poster"
                     required
                   />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="folder">Folder / campaign</Label>
+                  <select
+                    id="folder"
+                    className="flex h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
+                    value={folderId}
+                    onChange={(e) => setFolderId(e.target.value)}
+                  >
+                    <option value="">No folder</option>
+                    {folders.map((folder) => (
+                      <option key={folder.id} value={folder.id}>
+                        {folder.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="description">Description (optional)</Label>

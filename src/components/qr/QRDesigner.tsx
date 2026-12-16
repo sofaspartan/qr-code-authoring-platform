@@ -1,5 +1,5 @@
 import { ImagePlus, X } from 'lucide-react'
-import type { ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CTA_ICON_OPTIONS, type CtaIconId } from '@/lib/cta-icons'
@@ -10,6 +10,8 @@ import {
   defaultStickerColorsForTone,
 } from '@/lib/qr-options'
 import { cn } from '@/lib/utils'
+import { api } from '@/services/api'
+import type { Asset } from '@/types'
 import type {
   BackgroundShape,
   DotStyle,
@@ -43,7 +45,7 @@ const POSITIONS: { value: StickerPosition; label: string }[] = [
   { value: 'branded', label: 'Branded' },
 ]
 
-export type QRDesignerSection = 'appearance' | 'logo' | 'sticker' | 'all'
+export type QRDesignerSection = 'colors' | 'modules' | 'appearance' | 'logo' | 'sticker' | 'all'
 
 export function QRDesigner({
   design,
@@ -55,9 +57,27 @@ export function QRDesigner({
   /** Show a single section (for tabbed editors) or everything */
   section?: QRDesignerSection
 }) {
-  const showAppearance = section === 'all' || section === 'appearance'
+  const showColors = section === 'all' || section === 'appearance' || section === 'colors'
+  const showModules = section === 'all' || section === 'appearance' || section === 'modules'
   const showLogo = section === 'all' || section === 'logo'
   const showSticker = section === 'all' || section === 'sticker'
+  const [library, setLibrary] = useState<Asset[]>([])
+
+  useEffect(() => {
+    if (!showLogo) return
+    let cancelled = false
+    void api
+      .listAssets()
+      .then(({ items }) => {
+        if (!cancelled) setLibrary(items.filter((item) => item.dataUrl))
+      })
+      .catch(() => {
+        if (!cancelled) setLibrary([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [showLogo])
 
   function patch(partial: Partial<QRDesign>) {
     onChange({ ...design, ...partial })
@@ -154,8 +174,7 @@ export function QRDesigner({
 
   return (
     <div className="space-y-6">
-      {showAppearance && (
-      <>
+      {showColors && (
       <section className="space-y-3">
         {section === 'all' && (
           <h3 className="text-sm font-semibold text-[var(--text)]">Colors</h3>
@@ -277,7 +296,10 @@ export function QRDesigner({
           </p>
         </div>
       </section>
+      )}
 
+      {showModules && (
+      <>
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Module pattern</h3>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -381,6 +403,36 @@ export function QRDesigner({
 
             {logoMode === 'upload' && (
               <div className="space-y-3">
+                {library.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-[var(--text-muted)]">From your library</p>
+                    <div className="flex gap-2 overflow-x-auto">
+                      {library.map((asset) => (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          title={asset.name}
+                          className={cn(
+                            'h-12 w-12 shrink-0 overflow-hidden rounded-md border bg-white',
+                            design.logoAssetId === asset.id
+                              ? 'border-[var(--accent)]'
+                              : 'border-[var(--border)]',
+                          )}
+                          onClick={() =>
+                            patch({
+                              logoEnabled: true,
+                              logoMode: 'upload',
+                              logoDataUrl: asset.dataUrl,
+                              logoAssetId: asset.id,
+                            })
+                          }
+                        >
+                          <img src={asset.dataUrl} alt="" className="h-full w-full object-contain" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {design.logoDataUrl ? (
                   <div className="flex items-center gap-3">
                     <img

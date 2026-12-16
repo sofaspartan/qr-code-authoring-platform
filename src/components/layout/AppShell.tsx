@@ -1,11 +1,13 @@
 import { Menu, Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Navigate, Outlet } from 'react-router-dom'
+import { readStashedRecoveryCodes } from '@/lib/recovery-codes'
 import { Button } from '@/components/ui/button'
 import { Sidebar } from './Sidebar'
 
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  if (readStashedRecoveryCodes()) return <Navigate to="/recovery-codes" replace />
 
   return (
     <div className="flex min-h-screen bg-[var(--bg)]">

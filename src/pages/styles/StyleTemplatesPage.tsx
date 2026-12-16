@@ -1,12 +1,23 @@
-import { BookmarkPlus, Palette, Pencil, Trash2 } from 'lucide-react'
+import { Palette, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { QRDesigner, type QRDesignerSection } from '@/components/qr/QRDesigner'
 import { QRPreview } from '@/components/qr/QRPreview'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs } from '@/components/ui/tabs'
+import { cloneDesign } from '@/lib/clone-design'
 import { api, ApiError } from '@/services/api'
-import type { StyleTemplate } from '@/types'
+import { DEFAULT_QR_DESIGN, type QRDesign, type StyleTemplate } from '@/types'
+
+const STYLE_TABS = [
+  { id: 'colors', label: 'Colors' },
+  { id: 'modules', label: 'Modules' },
+  { id: 'logo', label: 'Logo' },
+  { id: 'sticker', label: 'Sticker / CTA' },
+] as const satisfies ReadonlyArray<{ id: QRDesignerSection; label: string }>
 
 const PREVIEW_DATA = 'https://qraft.app/style-preview'
 
@@ -17,6 +28,13 @@ export function StyleTemplatesPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [editor, setEditor] = useState<{
+    id: string | null
+    name: string
+    design: QRDesign
+    tab: (typeof STYLE_TABS)[number]['id']
+  } | null>(null)
+  const [savingEditor, setSavingEditor] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -59,6 +77,32 @@ export function StyleTemplatesPage() {
     }
   }
 
+  async function saveEditor() {
+    if (!editor || !editor.name.trim()) return
+    setSavingEditor(true)
+    setError(null)
+    try {
+      if (editor.id) {
+        const { template } = await api.updateStyleTemplate(editor.id, {
+          name: editor.name.trim(),
+          design: editor.design,
+        })
+        setItems((prev) => prev.map((row) => (row.id === template.id ? template : row)))
+      } else {
+        const { template } = await api.createStyleTemplate({
+          name: editor.name.trim(),
+          design: editor.design,
+        })
+        setItems((prev) => [template, ...prev])
+      }
+      setEditor(null)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save style')
+    } finally {
+      setSavingEditor(false)
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -69,13 +113,58 @@ export function StyleTemplatesPage() {
             or editing any QR code.
           </p>
         </div>
-        <Link to="/app/qr-codes/new">
-          <Button>
-            <BookmarkPlus className="h-4 w-4" />
-            Create QR & save a style
-          </Button>
-        </Link>
+        <Button
+          onClick={() =>
+            setEditor({
+              id: null,
+              name: '',
+              design: cloneDesign(DEFAULT_QR_DESIGN),
+              tab: 'colors',
+            })
+          }
+        >
+          New style
+        </Button>
       </div>
+
+      {editor && (
+        <Card>
+          <CardContent className="grid gap-6 p-4 lg:grid-cols-[1fr_220px]">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="style-name">Style name</Label>
+                <Input
+                  id="style-name"
+                  value={editor.name}
+                  onChange={(e) => setEditor({ ...editor, name: e.target.value })}
+                  placeholder="Midnight poster"
+                />
+              </div>
+              <Tabs
+                tabs={STYLE_TABS}
+                value={editor.tab}
+                onChange={(tab) => setEditor({ ...editor, tab })}
+              />
+              <QRDesigner
+                design={editor.design}
+                section={editor.tab}
+                onChange={(design) => setEditor({ ...editor, design })}
+              />
+              <div className="flex gap-2">
+                <Button disabled={savingEditor || !editor.name.trim()} onClick={() => void saveEditor()}>
+                  {savingEditor ? 'Saving…' : 'Save style'}
+                </Button>
+                <Button variant="outline" onClick={() => setEditor(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+            <div className="flex justify-center lg:sticky lg:top-20 lg:self-start">
+              <QRPreview data={PREVIEW_DATA} design={editor.design} size={180} compact />
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -100,7 +189,7 @@ export function StyleTemplatesPage() {
             <Palette className="mb-3 h-8 w-8 text-[var(--text-subtle)]" />
             <p className="font-medium">No style templates yet</p>
             <p className="mt-1 max-w-sm text-sm text-[var(--text-muted)]">
-              Open a QR code, tune the design, then use Save as style in the designer.
+              Create a style here, or save one from a QR code’s designer.
             </p>
             <Link to="/app/qr-codes" className="mt-4">
               <Button variant="outline">Go to QR codes</Button>
@@ -156,11 +245,15 @@ export function StyleTemplatesPage() {
                     variant="outline"
                     size="sm"
                     disabled={busy}
-                    aria-label="Rename"
-                    onClick={() => {
-                      setEditingId(item.id)
-                      setEditName(item.name)
-                    }}
+                    aria-label="Edit style"
+                    onClick={() =>
+                      setEditor({
+                        id: item.id,
+                        name: item.name,
+                        design: cloneDesign(item.design),
+                        tab: 'colors',
+                      })
+                    }
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>

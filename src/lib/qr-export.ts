@@ -312,6 +312,7 @@ export async function exportQr(options: {
   format: 'png' | 'svg' | 'jpg' | 'pdf'
   size?: number
   filename?: string
+  qrCodeId?: string
 }) {
   const size = options.size ?? 1024
   const filename = options.filename || `qraft-qr.${options.format}`
@@ -323,11 +324,25 @@ export async function exportQr(options: {
     marginOverride: isCaption ? 0 : undefined,
   })
 
+  function remember() {
+    if (!options.qrCodeId) return
+    void import('@/services/api').then(({ api }) =>
+      api
+        .recordExport({
+          qrCodeId: options.qrCodeId!,
+          format: options.format,
+          fileName: filename,
+        })
+        .catch(() => undefined),
+    )
+  }
+
   if (options.format === 'svg' && !options.design.sticker?.enabled) {
     const raw = await qr.getRawData('svg')
     if (!raw) throw new Error('SVG export failed')
     const blob = raw instanceof Blob ? raw : new Blob([raw], { type: 'image/svg+xml' })
     downloadBlob(blob, filename.replace(/\.\w+$/, '.svg'))
+    remember()
     return
   }
 
@@ -338,12 +353,14 @@ export async function exportQr(options: {
   if (options.format === 'svg') {
     const composed = await composeWithSticker(pngBlob, options.design, size, 'image/png')
     downloadBlob(composed, filename.replace(/\.\w+$/, '.png'))
+    remember()
     return
   }
 
   if (options.format === 'png') {
     const composed = await composeWithSticker(pngBlob, options.design, size, 'image/png')
     downloadBlob(composed, filename.replace(/\.\w+$/, '.png'))
+    remember()
     return
   }
 
@@ -355,6 +372,7 @@ export async function exportQr(options: {
       'image/jpeg',
     )
     downloadBlob(composed, filename.replace(/\.\w+$/, '.jpg'))
+    remember()
     return
   }
 
@@ -367,4 +385,5 @@ export async function exportQr(options: {
   })
   pdf.addImage(dataUrl, 'PNG', 24, 24, size, size)
   pdf.save(filename.replace(/\.\w+$/, '.pdf'))
+  remember()
 }

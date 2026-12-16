@@ -26,6 +26,8 @@ export interface UserProfile {
   createdAt: string
   updatedAt: string
   preferences: UserPreferences
+  /** False until the account holder confirms they stored their recovery codes. */
+  recoveryCodesAcknowledged?: boolean
   schemaVersion: number
 }
 
@@ -157,6 +159,8 @@ export interface Asset {
   mimeType: string
   fileSize: number
   blobKey: string
+  /** Inline image used by the logo picker. */
+  dataUrl?: string
   visibility: 'private' | 'public'
   description?: string
   associatedQrIds: string[]
@@ -224,6 +228,8 @@ export interface PublicUser {
   lastName: string
   profileImage?: string
   preferences: UserPreferences
+  createdAt?: string
+  recoveryCodesAcknowledged: boolean
 }
 
 export const SCHEMA_VERSION = 1

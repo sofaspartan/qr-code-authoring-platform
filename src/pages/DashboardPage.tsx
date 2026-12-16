@@ -21,16 +21,19 @@ export function DashboardPage() {
   const [qrCodes, setQrCodes] = useState<QRCodeRecord[]>([])
   const [totals, setTotals] = useState({ totalScans: 0, uniqueScans: 0, qrCount: 0 })
   const [loading, setLoading] = useState(true)
+  const [folderCount, setFolderCount] = useState(0)
 
   useEffect(() => {
     void (async () => {
       try {
-        const [list, summary] = await Promise.all([
+        const [list, summary, folders] = await Promise.all([
           api.listQrCodes(),
           api.getAccountAnalytics(),
+          api.listFolders(),
         ])
         setQrCodes(list.items)
         setTotals(summary.summary)
+        setFolderCount(folders.items.length)
       } catch {
         // keep zeros on failure
       } finally {
@@ -40,13 +43,12 @@ export function DashboardPage() {
   }, [])
 
   const recent = qrCodes.slice(0, 4)
-  const activeCampaigns = 2
 
   const stats = [
     { label: 'Total QR codes', value: String(totals.qrCount), icon: QrCode },
     { label: 'Total scans', value: String(totals.totalScans), icon: ScanLine },
     { label: 'Unique scans', value: String(totals.uniqueScans), icon: Users },
-    { label: 'Active campaigns', value: String(activeCampaigns), icon: FolderKanban },
+    { label: 'Folders', value: String(folderCount), icon: FolderKanban },
   ]
 
   return (
@@ -67,6 +69,19 @@ export function DashboardPage() {
           </Button>
         </Link>
       </div>
+
+      {user && !user.recoveryCodesAcknowledged && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">Save your recovery codes</p>
+          <p className="mt-1 text-amber-900">
+            They were not shown when this account was opened. Generate a set from Account so a
+            forgotten password can be reset.
+          </p>
+          <Link to="/app/settings?recovery=1" className="mt-2 inline-block font-medium underline">
+            Open account security
+          </Link>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (

@@ -28,6 +28,8 @@ export function toPublicUser(profile: UserProfile): PublicUser {
     lastName: profile.lastName,
     profileImage: profile.profileImage,
     preferences: profile.preferences,
+    createdAt: profile.createdAt,
+    recoveryCodesAcknowledged: profile.recoveryCodesAcknowledged === true,
   }
 }
 
@@ -169,6 +171,7 @@ export async function createUserAccount(input: {
       ...DEFAULT_PREFERENCES,
       timezone: 'UTC',
     },
+    recoveryCodesAcknowledged: false,
     schemaVersion: SCHEMA_VERSION,
   }
 

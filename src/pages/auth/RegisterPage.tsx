@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/hooks/useAuth'
+import { readStashedRecoveryCodes } from '@/lib/recovery-codes'
 import { ApiError } from '@/services/api'
 
 export function RegisterPage() {
-  const { user, loading, register } = useAuth()
+  const { user, loading, recoveryCodes, register } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({
     firstName: '',
@@ -21,7 +22,12 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (!loading && user) return <Navigate to="/app" replace />
+  if (!loading && user) {
+    if (recoveryCodes || readStashedRecoveryCodes()) {
+      return <Navigate to="/recovery-codes" replace />
+    }
+    return <Navigate to="/app" replace />
+  }
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))

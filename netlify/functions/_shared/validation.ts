@@ -130,6 +130,62 @@ export const updateStyleTemplateSchema = z.object({
   design: qrDesignSchema.optional(),
 })
 
+export const preferencesSchema = z.object({
+  timezone: z.string().trim().min(1).max(80),
+  dateFormat: z.string().trim().min(1).max(40),
+  defaultExportFormat: z.enum(['png', 'svg', 'pdf', 'jpg']),
+  analyticsRetentionDays: z.number().int().min(30).max(3650),
+})
+
+export const updateProfileSchema = z.object({
+  firstName: z.string().trim().min(1).max(80).optional(),
+  lastName: z.string().trim().min(1).max(80).optional(),
+  preferences: preferencesSchema.optional(),
+})
+
+const newPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128)
+  .regex(/[A-Za-z]/, 'Password must include a letter')
+  .regex(/[0-9]/, 'Password must include a number')
+
+export const accountActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('password'),
+    currentPassword: z.string().min(1),
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string(),
+  }),
+  z.object({
+    action: z.literal('regenerate-recovery'),
+    password: z.string().min(1),
+  }),
+  z.object({
+    action: z.literal('acknowledge-recovery'),
+  }),
+])
+
+export const folderWriteSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240).optional(),
+  color: z.string().trim().max(20).optional(),
+})
+
+export const assetCreateSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  dataUrl: z
+    .string()
+    .max(750_000)
+    .refine((value) => value.startsWith('data:image/'), 'Asset must be an image'),
+})
+
+export const exportCreateSchema = z.object({
+  qrCodeId: z.string().min(1),
+  format: z.enum(['png', 'svg', 'jpg', 'pdf']),
+  fileName: z.string().trim().min(1).max(180),
+})
+
 export function parseBody<T>(
   raw: string | null,
   schema: z.ZodType<T>,

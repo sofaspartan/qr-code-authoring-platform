@@ -3,18 +3,21 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/hooks/useAuth'
+import { appHome, useAuth } from '@/hooks/useAuth'
+import { clearStashedRecoveryCodes, readStashedRecoveryCodes } from '@/lib/recovery-codes'
+import { api, ApiError } from '@/services/api'
 
 export function RecoveryCodesPage() {
-  const { user, loading, recoveryCodes, clearRecoveryCodes } = useAuth()
+  const { user, loading, recoveryCodes, clearRecoveryCodes, refresh } = useAuth()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const codes = recoveryCodes ?? readStashedRecoveryCodes() ?? []
 
   if (!loading && !user) return <Navigate to="/register" replace />
-  if (!loading && user && !recoveryCodes) return <Navigate to="/app" replace />
-
-  const codes = recoveryCodes || []
+  if (!loading && user && codes.length === 0) return <Navigate to={appHome(user)} replace />
 
   async function copyCodes() {
     await navigator.clipboard.writeText(codes.join('\n'))
@@ -41,10 +44,20 @@ export function RecoveryCodesPage() {
     URL.revokeObjectURL(url)
   }
 
-  function continueToApp() {
-    if (!confirmed) return
-    clearRecoveryCodes()
-    navigate('/app')
+  async function continueToApp() {
+    if (!confirmed || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      await api.acknowledgeRecoveryCodes()
+      clearStashedRecoveryCodes()
+      clearRecoveryCodes()
+      await refresh()
+      navigate('/app')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save confirmation')
+      setSaving(false)
+    }
   }
 
   return (
@@ -89,8 +102,14 @@ export function RecoveryCodesPage() {
         I have saved these recovery codes in a secure place
       </label>
 
-      <Button className="w-full" disabled={!confirmed} onClick={continueToApp}>
-        Continue to dashboard
+      {error && (
+        <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      <Button className="w-full" disabled={!confirmed || saving} onClick={() => void continueToApp()}>
+        {saving ? 'Saving…' : 'Continue to dashboard'}
       </Button>
     </AuthLayout>
   )

@@ -1,4 +1,14 @@
-import type { PublicUser, QRCodeRecord, QRDesign, QRStatus, StyleTemplate } from '@/types'
+import type {
+  Asset,
+  ExportRecord,
+  Folder,
+  PublicUser,
+  QRCodeRecord,
+  QRDesign,
+  QRStatus,
+  StyleTemplate,
+  UserPreferences,
+} from '@/types'
 
 const API_BASE = '/.netlify/functions'
 
@@ -173,5 +183,72 @@ export const api = {
   deleteStyleTemplate: (id: string) =>
     request<{ success: boolean }>(`/style-template-delete?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
+    }),
+
+  getAccount: () =>
+    request<{
+      user: PublicUser
+      recovery: { remaining: number; acknowledged: boolean }
+    }>('/account'),
+  updateProfile: (payload: {
+    firstName?: string
+    lastName?: string
+    preferences?: UserPreferences
+  }) =>
+    request<{ user: PublicUser }>('/account', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  changePassword: (payload: {
+    currentPassword: string
+    newPassword: string
+    confirmPassword: string
+  }) =>
+    request<{ success: boolean }>('/account', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'password', ...payload }),
+    }),
+  regenerateRecoveryCodes: (password: string) =>
+    request<{ recoveryCodes: string[]; user: PublicUser }>('/account', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'regenerate-recovery', password }),
+    }),
+  acknowledgeRecoveryCodes: () =>
+    request<{ user: PublicUser }>('/account', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'acknowledge-recovery' }),
+    }),
+
+  listFolders: () => request<{ items: Folder[] }>('/folders'),
+  createFolder: (payload: { name: string; description?: string; color?: string }) =>
+    request<{ folder: Folder }>('/folders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateFolder: (
+    id: string,
+    payload: { name?: string; description?: string; color?: string },
+  ) =>
+    request<{ folder: Folder }>(`/folders?id=${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteFolder: (id: string) =>
+    request<void>(`/folders?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  listAssets: () => request<{ items: Asset[] }>('/assets'),
+  createAsset: (payload: { name: string; dataUrl: string }) =>
+    request<{ asset: Asset }>('/assets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteAsset: (id: string) =>
+    request<void>(`/assets?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  listExports: () => request<{ items: ExportRecord[] }>('/exports'),
+  recordExport: (payload: { qrCodeId: string; format: string; fileName: string }) =>
+    request<{ export: ExportRecord }>('/exports', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 }
