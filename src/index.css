@@ -48,66 +48,41 @@ textarea {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@keyframes qr-breathe {
+@keyframes qr-mark-morph {
   0%,
   100% {
-    opacity: 0.28;
+    transform: scale(0.22);
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+  25%,
+  75% {
+    transform: scale(0.4);
+    border-radius: 36%;
+    opacity: 0.72;
   }
   50% {
+    transform: scale(0.62);
+    border-radius: 14%;
     opacity: 0.95;
   }
 }
 
-@keyframes qr-drift {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-0.6%, 0.8%, 0) rotate(0.4deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-}
-
-@keyframes qr-scan {
-  0% {
-    transform: translateY(-20%);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(120%);
-    opacity: 0;
-  }
-}
-
-.qr-atmosphere-drift {
-  animation: qr-drift 28s ease-in-out infinite;
-  animation-fill-mode: both;
-}
-
-.qr-module {
-  opacity: 0.45;
-  animation: qr-breathe 6.5s ease-in-out infinite;
-  animation-fill-mode: both;
-}
-
-.qr-scan {
-  opacity: 0;
-  animation: qr-scan 14s ease-in-out infinite;
+.qr-mark {
+  width: 3vmin;
+  height: 3vmin;
+  justify-self: center;
+  background: #7af4ff;
+  transform-origin: center;
+  animation: qr-mark-morph 8s ease-in-out infinite;
   animation-fill-mode: both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qr-atmosphere-drift,
-  .qr-module,
-  .qr-scan {
+  .qr-mark {
     animation: none;
+    transform: scale(0.4);
+    border-radius: 30%;
+    opacity: 0.75;
   }
 }

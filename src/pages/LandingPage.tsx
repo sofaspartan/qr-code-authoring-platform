@@ -11,28 +11,30 @@ export function LandingPage() {
     <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[var(--bg)]">
       <QrAtmosphere />
 
-      <header className="relative z-10 flex w-full items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-white">
-            <QrCode className="h-4 w-4" />
+      <header className="relative z-10 w-full px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="flex items-center justify-between rounded-2xl border border-white/70 bg-[var(--surface)]/92 px-4 py-3 shadow-[0_24px_80px_-32px_rgba(15,23,42,0.35)] backdrop-blur-md sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] text-white">
+              <QrCode className="h-4 w-4" />
+            </div>
+            <span className="text-lg font-semibold tracking-tight text-[var(--text)]">Qraft</span>
           </div>
-          <span className="text-lg font-semibold tracking-tight">Qraft</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {!loading && user ? (
-            <Link to="/app">
-              <Button>Open dashboard</Button>
-            </Link>
-          ) : (
-            <>
-              <Link to="/login">
-                <Button variant="ghost">Sign in</Button>
+          <div className="flex items-center gap-2">
+            {!loading && user ? (
+              <Link to="/app">
+                <Button>Open dashboard</Button>
               </Link>
-              <Link to="/register">
-                <Button>Get started</Button>
-              </Link>
-            </>
-          )}
+            ) : (
+              <>
+                <Link to="/login">
+                  <Button variant="ghost">Sign in</Button>
+                </Link>
+                <Link to="/register">
+                  <Button>Get started</Button>
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </header>
 

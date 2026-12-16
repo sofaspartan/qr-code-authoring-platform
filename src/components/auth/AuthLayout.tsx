@@ -18,10 +18,10 @@ export function AuthLayout({
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-12">
         <Link to="/" className="mb-8 flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[var(--accent)] shadow-sm">
             <QrCode className="h-5 w-5" />
           </div>
-          <span className="text-xl font-semibold tracking-tight text-[var(--text)]">Qraft</span>
+          <span className="text-xl font-semibold tracking-tight text-white">Qraft</span>
         </Link>
 
         <div className="rounded-2xl border border-white/70 bg-[var(--surface)]/92 p-6 shadow-[0_24px_80px_-32px_rgba(15,23,42,0.35)] backdrop-blur-md sm:p-8">
