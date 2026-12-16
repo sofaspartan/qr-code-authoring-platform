@@ -1,75 +1,77 @@
-import { useEffect, useMemo, useState } from 'react'
-
-/** Same module pitch as the earlier full-screen field. */
-const CELL = '3vmin'
+import { useEffect, useRef } from 'react'
 
 function unitRandom(x: number, y: number) {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
   return n - Math.floor(n)
 }
 
-function coverGrid() {
-  if (typeof window === 'undefined') return { cols: 96, rows: 72 }
-  const vmin = Math.min(window.innerWidth, window.innerHeight) || 1
-  const cell = Math.max(8, vmin * 0.03)
-  return {
-    cols: Math.ceil(window.innerWidth / cell) + 6,
-    rows: Math.ceil(window.innerHeight / cell) + 6,
-  }
-}
-
+/**
+ * One static canvas instead of a DOM node per mark. Painting once (and again
+ * only when the window resizes) keeps the field from animating thousands of
+ * shapes on every frame.
+ */
 export function QrAtmosphere() {
-  const [grid, setGrid] = useState(coverGrid)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    function measure() {
-      setGrid(coverGrid())
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
+    const canvas = canvasRef.current
+    if (!canvas) return
 
-  const marks = useMemo(() => {
-    const cells: { x: number; y: number; delay: number; duration: number }[] = []
-    for (let y = 0; y < grid.rows; y++) {
-      for (let x = 0; x < grid.cols; x++) {
-        const phase = unitRandom(x, y)
-        const pace = unitRandom(x + 17, y + 29)
-        const duration = 9 + pace * 6
-        cells.push({
-          x,
-          y,
-          duration,
-          delay: -phase * duration,
-        })
+    let frame = 0
+
+    function draw() {
+      const width = window.innerWidth
+      const height = window.innerHeight
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      canvas!.width = Math.max(1, Math.floor(width * dpr))
+      canvas!.height = Math.max(1, Math.floor(height * dpr))
+      canvas!.style.width = `${width}px`
+      canvas!.style.height = `${height}px`
+
+      const ctx = canvas!.getContext('2d')
+      if (!ctx) return
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+
+      const vmin = Math.min(width, height) || 1
+      const cell = Math.max(8, vmin * 0.03)
+      const cols = Math.ceil(width / cell) + 2
+      const rows = Math.ceil(height / cell) + 2
+      const offsetX = (width - cols * cell) / 2
+      const offsetY = (height - rows * cell) / 2
+
+      ctx.fillStyle = '#7af4ff'
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const dot = unitRandom(x, y) > 0.46
+          const size = cell * (dot ? 0.3 : 0.58)
+          const px = offsetX + x * cell + (cell - size) / 2
+          const py = offsetY + y * cell + (cell - size) / 2
+          ctx.globalAlpha = dot ? 0.55 : 0.92
+          ctx.beginPath()
+          ctx.roundRect(px, py, size, size, dot ? size / 2 : size * 0.18)
+          ctx.fill()
+        }
       }
     }
-    return cells
-  }, [grid.cols, grid.rows])
+
+    function schedule() {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(draw)
+    }
+
+    schedule()
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [])
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden bg-[#0084f0]" aria-hidden>
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: `repeat(${grid.cols}, ${CELL})`,
-            width: `calc(${grid.cols} * ${CELL})`,
-          }}
-        >
-          {marks.map((cell) => (
-            <span
-              key={`${cell.x}-${cell.y}`}
-              className="qr-mark"
-              style={{
-                animationDelay: `${cell.delay}s`,
-                animationDuration: `${cell.duration}s`,
-              }}
-            />
-          ))}
-        </div>
-      </div>
+      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full" />
     </div>
   )
 }
