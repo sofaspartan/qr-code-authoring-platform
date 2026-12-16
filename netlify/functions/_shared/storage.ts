@@ -161,15 +161,24 @@ class LocalFileAdapter implements StorageAdapter {
   }
 }
 
+function isHostedFunctionRuntime(): boolean {
+  // `netlify dev` sets NETLIFY_DEV and should keep the local file adapter.
+  if (process.env.NETLIFY_DEV === 'true') return false
+  // Hosted Netlify Functions run on Lambda. NETLIFY=true is set for builds,
+  // not reliably inside the function runtime, so also detect Lambda itself.
+  return Boolean(
+    process.env.NETLIFY === 'true' ||
+      process.env.NETLIFY_BLOBS_CONTEXT ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.LAMBDA_TASK_ROOT,
+  )
+}
+
 function createDefaultAdapter(): StorageAdapter {
-  // Hosted Netlify deploys inject Blobs context. Local `netlify dev`
-  // (especially unlinked / --offline) often has incomplete Blobs env.
-  const onHostedNetlify =
-    Boolean(process.env.NETLIFY) && process.env.NETLIFY_DEV !== 'true'
   const forceBlobs = process.env.USE_NETLIFY_BLOBS === 'true'
   const forceLocal = process.env.USE_LOCAL_STORAGE === 'true'
 
-  if (!forceLocal && (onHostedNetlify || forceBlobs)) {
+  if (!forceLocal && (forceBlobs || isHostedFunctionRuntime())) {
     return new NetlifyBlobsAdapter()
   }
 
