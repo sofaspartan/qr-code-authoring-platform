@@ -1,6 +1,18 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 const GRID = 36
+/** Same module size as the earlier 108vmin / 36-cell field. */
+const CELL = '3vmin'
+
+function coverGrid() {
+  if (typeof window === 'undefined') return { cols: 96, rows: 72 }
+  const vmin = Math.min(window.innerWidth, window.innerHeight) || 1
+  const cell = Math.max(8, vmin * 0.03)
+  return {
+    cols: Math.ceil(window.innerWidth / cell) + 8,
+    rows: Math.ceil(window.innerHeight / cell) + 8,
+  }
+}
 
 function inFinder(x: number, y: number, originX: number, originY: number) {
   const lx = x - originX
@@ -26,20 +38,31 @@ function moduleOn(x: number, y: number) {
 }
 
 export function QrAtmosphere() {
+  const [grid, setGrid] = useState(coverGrid)
+
+  useEffect(() => {
+    function measure() {
+      setGrid(coverGrid())
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
   const modules = useMemo(() => {
     const cells: { x: number; y: number; delay: number }[] = []
-    for (let y = 0; y < GRID; y++) {
-      for (let x = 0; x < GRID; x++) {
-        if (!moduleOn(x, y)) continue
+    for (let y = 0; y < grid.rows; y++) {
+      for (let x = 0; x < grid.cols; x++) {
+        if (!moduleOn(x % GRID, y % GRID)) continue
         cells.push({
           x,
           y,
-          delay: -((x * 5 + y * 3) % 18) * 0.36,
+          delay: -(((x % GRID) * 5 + (y % GRID) * 3) % 18) * 0.36,
         })
       }
     }
     return cells
-  }, [])
+  }, [grid.cols, grid.rows])
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
@@ -50,12 +73,15 @@ export function QrAtmosphere() {
             'radial-gradient(ellipse 80% 60% at 50% 45%, rgba(37,99,235,0.16), transparent 62%), linear-gradient(180deg, #eef3f9 0%, #e4ebf4 100%)',
         }}
       />
-      <div className="absolute left-1/2 top-1/2 h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2 text-slate-800/45">
-        <div className="qr-atmosphere-drift h-full w-full">
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-slate-800/45">
+        <div className="qr-atmosphere-drift">
           <svg
-            className="h-full w-full"
-            viewBox={`0 0 ${GRID} ${GRID}`}
-            preserveAspectRatio="xMidYMid slice"
+            className="block"
+            style={{
+              width: `calc(${grid.cols} * ${CELL})`,
+              height: `calc(${grid.rows} * ${CELL})`,
+            }}
+            viewBox={`0 0 ${grid.cols} ${grid.rows}`}
           >
             {modules.map((cell) => (
               <rect
