@@ -1,11 +1,7 @@
 import type { Handler } from '@netlify/functions'
 import { resolveByShortCode } from './_shared/qr'
-import {
+import { newVisitorId, recordScan, visitorHashFromEvent } from './_shared/scans'
 import { attachBlobsContext } from './_shared/storage'
-  newVisitorId,
-  recordScan,
-  visitorHashFromEvent,
-} from './_shared/scans'
 
 function htmlPage(title: string, body: string) {
   return `<!doctype html>
